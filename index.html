@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Stencily is a free online stencil creator. Easily upload images, adjust thresholds, and download custom stencil patterns for printing and cutting.">
+<title>Stencily - Free Online Stencil Creator</title>
+<!-- <title>STENCIL — PNG to Tattoo Stencil</title> -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141019;
+    --bg-2:#1a1522;
+    --panel:#1d1826;
+    --panel-2:#221c2f;
+    --border:#332b45;
+    --border-soft:#2a2436;
+    --purple:#8b5cf0;
+    --purple-dim:#6b46b8;
+    --paper:#eae4f5;
+    --paper-2:#dcd3ee;
+    --ink-purple:#6e2fb0;
+    --ink-black:#0d0d10;
+    --red:#b23a2f;
+    --text:#ece8f5;
+    --text-mute:#9a90ae;
+    --text-faint:#665e78;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(139,92,240,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 10%, rgba(178,58,47,0.06), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+    min-height:100vh;
+  }
+  ::selection{ background:var(--purple); color:#fff; }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 28px 18px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .wordmark{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--text);
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .wordmark .dot{ color:var(--purple); }
+  .tagline{
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--text-mute); margin-top:2px;
+  }
+  .new-upload-btn{
+    background:transparent; border:1px solid var(--border);
+    color:var(--text-mute); font-family:'IBM Plex Mono',monospace;
+    font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    padding:9px 16px; border-radius:3px; cursor:pointer;
+    transition:border-color .15s, color .15s;
+    display:none;
+  }
+  .new-upload-btn:hover{ border-color:var(--purple); color:var(--text); }
+
+  /* ---------- layout ---------- */
+  main{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    gap:0;
+    min-height:calc(100vh - 76px);
+  }
+  @media (max-width: 860px){
+    main{ grid-template-columns:1fr; }
+  }
+
+  /* ---------- upload zone (initial state) ---------- */
+  #uploadStage{
+    grid-column:1/-1;
+    display:flex; align-items:center; justify-content:center;
+    padding:60px 20px;
+    min-height:calc(100vh - 76px);
+  }
+  .dropzone{
+    width:100%; max-width:560px;
+    border:2px dashed var(--border);
+    border-radius:6px;
+    background:var(--panel);
+    padding:56px 32px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    position:relative;
+  }
+  .dropzone.drag{ border-color:var(--purple); background:var(--panel-2); }
+  .dropzone .icon{
+    width:46px; height:46px; margin:0 auto 20px;
+    color:var(--purple);
+  }
+  .dropzone h2{
+    font-family:'Oswald', sans-serif; font-weight:600;
+    text-transform:uppercase; letter-spacing:1.5px;
+    font-size:19px; margin:0 0 10px;
+  }
+  .dropzone p{ color:var(--text-mute); font-size:12.5px; line-height:1.7; margin:0 0 22px;}
+  .dropzone .browse-btn{
+    display:inline-block; background:var(--purple); color:#fff;
+    font-size:11px; letter-spacing:1.2px; text-transform:uppercase;
+    padding:11px 22px; border-radius:3px; font-weight:600;
+  }
+  .dropzone .filetypes{
+    margin-top:18px; font-size:10px; color:var(--text-faint); letter-spacing:1px;
+  }
+  #fileInput{ display:none; }
+
+  /* ---------- controls sidebar ---------- */
+  #controls{
+    display:none;
+    background:var(--panel);
+    border-right:1px solid var(--border-soft);
+    padding:22px 20px 30px;
+    overflow-y:auto;
+  }
+  .ctrl-group{ margin-bottom:26px; }
+  .ctrl-group-label{
+    font-size:10px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--purple); font-weight:600; margin-bottom:12px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .ctrl-group-label::after{
+    content:''; flex:1; height:1px; background:var(--border-soft);
+  }
+
+  .mode-toggle{
+    display:flex; border:1px solid var(--border); border-radius:4px; overflow:hidden;
+  }
+  .mode-toggle button{
+    flex:1; background:transparent; border:none; color:var(--text-mute);
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.5px;
+    padding:10px 6px; cursor:pointer; text-transform:uppercase;
+    transition:background .15s,color .15s;
+  }
+  .mode-toggle button.active{ background:var(--purple); color:#fff; }
+  .mode-toggle button:not(.active):hover{ background:var(--panel-2); color:var(--text); }
+
+  .slider-row{ margin-bottom:16px; }
+  .slider-row:last-child{ margin-bottom:0; }
+  .slider-label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:11.5px; color:var(--text); margin-bottom:7px;
+  }
+  .slider-label .val{ color:var(--purple); font-weight:600; }
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:3px;
+    background:var(--border); border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:var(--purple); cursor:pointer; border:2px solid var(--bg);
+    box-shadow:0 0 0 1px var(--purple);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background:var(--purple);
+    cursor:pointer; border:2px solid var(--bg);
+  }
+
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:11.5px; color:var(--text); padding:2px 0;
+  }
+  .switch{
+    position:relative; width:36px; height:19px; flex-shrink:0;
+  }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider-switch{
+    position:absolute; inset:0; background:var(--border);
+    border-radius:20px; cursor:pointer; transition:.15s;
+  }
+  .slider-switch::before{
+    content:''; position:absolute; width:13px; height:13px; left:3px; top:3px;
+    background:var(--text-mute); border-radius:50%; transition:.15s;
+  }
+  .switch input:checked + .slider-switch{ background:var(--purple-dim); }
+  .switch input:checked + .slider-switch::before{ transform:translateX(17px); background:#fff; }
+
+  .swatch-row{ display:flex; gap:8px; }
+  .swatch{
+    flex:1; padding:9px 6px; border-radius:4px; border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    cursor:pointer; font-size:10.5px; letter-spacing:.5px; text-transform:uppercase;
+    color:var(--text-mute); transition:border-color .15s, color .15s;
+  }
+  .swatch .dot{ width:10px; height:10px; border-radius:50%; }
+  .swatch.active{ border-color:var(--purple); color:var(--text); }
+
+  .num-input{
+    background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:12px;
+    padding:8px 10px; border-radius:4px; width:100%; outline:none;
+  }
+  .num-input:focus{ border-color:var(--purple); }
+  .unit-row{ display:flex; align-items:center; gap:8px; }
+  .unit-row span{ color:var(--text-faint); font-size:11px; }
+
+  .action-btn{
+    width:100%; padding:12px; border-radius:4px; border:1px solid var(--border);
+    background:transparent; color:var(--text); font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px; letter-spacing:1px; text-transform:uppercase; cursor:pointer;
+    margin-bottom:10px; transition:border-color .15s, background .15s;
+  }
+  .action-btn:hover{ border-color:var(--purple); }
+  .action-btn.primary{ background:var(--purple); border-color:var(--purple); color:#fff; font-weight:600; }
+  .action-btn.primary:hover{ background:var(--purple-dim); }
+  .action-btn.ghost{ color:var(--text-mute); border-color:transparent; }
+  .action-btn.ghost:hover{ color:var(--red); }
+
+  /* ---------- preview area ---------- */
+  #previewStage{
+    display:none;
+    padding:34px;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .sheet-wrap{
+    position:relative;
+    background:
+      linear-gradient(135deg, var(--paper) 0%, var(--paper-2) 100%);
+    border-radius:3px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.03);
+    padding:26px;
+    max-width:100%;
+  }
+  .reg-mark{
+    position:absolute; width:16px; height:16px; opacity:.35;
+  }
+  .reg-mark::before, .reg-mark::after{
+    content:''; position:absolute; background:var(--ink-purple);
+  }
+  .reg-mark::before{ width:100%; height:1px; top:50%; }
+  .reg-mark::after{ height:100%; width:1px; left:50%; }
+  .reg-mark.tl{ top:8px; left:8px; }
+  .reg-mark.br{ bottom:8px; right:8px; }
+  .peel-corner{
+    position:absolute; top:0; right:0; width:34px; height:34px;
+    background:linear-gradient(135deg, transparent 49%, rgba(0,0,0,0.10) 50%, rgba(0,0,0,0.05) 100%);
+    border-bottom-left-radius:3px;
+    box-shadow:-2px 2px 6px rgba(0,0,0,0.08);
+    pointer-events:none;
+  }
+  #previewCanvasWrap{
+    line-height:0; display:flex; align-items:center; justify-content:center;
+    background-image:
+      linear-gradient(rgba(110,47,176,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(110,47,176,0.05) 1px, transparent 1px);
+    background-size:24px 24px;
+  }
+  #outCanvas{ max-width:100%; height:auto; display:block; }
+
+  .ruler{
+    margin-top:14px; position:relative; height:26px;
+  }
+  .ruler svg{ width:100%; height:100%; display:block; }
+  .ruler-label{
+    text-align:center; font-size:9.5px; letter-spacing:1px; color:var(--ink-purple);
+    text-transform:uppercase; margin-top:4px; opacity:.55;
+  }
+
+  .below-sheet{
+    margin-top:22px; display:flex; gap:12px; flex-wrap:wrap; justify-content:center;
+  }
+  .below-sheet .action-btn{ width:auto; padding:12px 22px; margin-bottom:0; }
+
+  .status-line{
+    font-size:11px; color:var(--text-faint); margin-top:16px; letter-spacing:.5px;
+  }
+  .status-line b{ color:var(--text-mute); font-weight:600; }
+
+  /* ---------- crop overlay ---------- */
+  .crop-overlay{
+    display:none; position:fixed; inset:0; z-index:100;
+    background:rgba(10,8,14,0.82);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .crop-overlay.open{ display:flex; }
+  .crop-panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:8px;
+    padding:22px; max-width:94vw; max-height:92vh;
+    display:flex; flex-direction:column;
+  }
+  .crop-panel-title{
+    font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:1.5px;
+    font-weight:600; font-size:15px; margin-bottom:6px; color:var(--text);
+    flex:0 0 auto;
+  }
+  .crop-panel-hint{
+    font-size:11px; color:var(--text-mute); margin-bottom:14px;
+    flex:0 0 auto;
+  }
+  .crop-zoom-row{
+    display:flex; align-items:center; gap:10px; margin-bottom:14px; flex:0 0 auto;
+  }
+  .zoom-btn{
+    width:26px; height:26px; flex:0 0 auto; border-radius:4px; border:1px solid var(--border);
+    background:transparent; color:var(--text); font-size:16px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-family:'IBM Plex Mono',monospace;
+    transition:border-color .15s, color .15s;
+  }
+  .zoom-btn:hover{ border-color:var(--purple); color:var(--purple); }
+  #cropZoomSlider{ flex:1 1 auto; }
+  .zoom-val{ font-size:10.5px; color:var(--text-mute); width:38px; text-align:right; flex:0 0 auto; }
+  .crop-stage{
+    display:flex;
+    flex:1 1 auto; min-height:0; overflow:auto;
+  }
+  #cropStageInner{
+    /* margin:auto centers the image when it's smaller than the stage, but — unlike
+       align-items/justify-content:center on the container — doesn't clamp scrolling,
+       so the top/left of an oversized (zoomed) image stays reachable. */
+    margin:auto;
+  }
+  #cropImg{ display:block; user-select:none; -webkit-user-drag:none; max-width:none; }
+  .crop-selbox{
+    position:absolute; border:2px solid var(--purple);
+    box-shadow:0 0 0 9999px rgba(10,8,14,0.62);
+    cursor:move; touch-action:none;
+  }
+  .crop-handle{
+    position:absolute; width:14px; height:14px; background:var(--purple);
+    border:2px solid #fff; border-radius:2px; touch-action:none;
+  }
+  .crop-handle::before{
+    /* enlarges the touch/click hit area well beyond the visible square */
+    content:''; position:absolute; inset:-12px;
+  }
+  .crop-handle.nw{ top:-8px; left:-8px; cursor:nwse-resize; }
+  .crop-handle.ne{ top:-8px; right:-8px; cursor:nesw-resize; }
+  .crop-handle.sw{ bottom:-8px; left:-8px; cursor:nesw-resize; }
+  .crop-handle.se{ bottom:-8px; right:-8px; cursor:nwse-resize; }
+  .crop-handle.n{ top:-8px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+  .crop-handle.s{ bottom:-8px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+  .crop-handle.e{ right:-8px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+  .crop-handle.w{ left:-8px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+  .crop-actions{ display:flex; gap:10px; margin-top:18px; flex:0 0 auto; }
+  .crop-actions .action-btn{ margin-bottom:0; width:auto; padding:11px 20px; }
+  .crop-actions .action-btn:last-child{ margin-left:auto; }
+  @media (max-width: 600px){
+    .crop-panel{ padding:16px; max-height:96vh; }
+    .crop-handle{ width:20px; height:20px; }
+    .crop-handle.nw{ top:-10px; left:-10px; }
+    .crop-handle.ne{ top:-10px; right:-10px; }
+    .crop-handle.sw{ bottom:-10px; left:-10px; }
+    .crop-handle.se{ bottom:-10px; right:-10px; }
+    .crop-handle.n{ top:-10px; }
+    .crop-handle.s{ bottom:-10px; }
+    .crop-handle.e{ right:-10px; }
+    .crop-handle.w{ left:-10px; }
+    .crop-actions .action-btn{ flex:1; padding:13px 12px; }
+  }
+
+  /* ---------- print ---------- */
+  #printSheet{ display:none; }
+  @media print{
+    /* display:none removes hidden content from layout entirely — visibility:hidden
+       would keep it occupying page space and produce extra blank pages. */
+    body > *:not(#printSheet){ display:none !important; }
+    html, body{ height:auto !important; min-height:0 !important; margin:0; }
+    #printSheet{
+      display:block !important; position:static;
+      background:#fff;
+    }
+    #printSheet img{ display:block; }
+    #printRuler{ margin-top:6mm; }
+    @page{ margin:10mm; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="wordmark">STENCILY<span class="dot">.</span></div>
+    <div class="tagline">Turn any image into a clean stencil in seconds.</div>
+  </div>
+  <button class="new-upload-btn" id="newUploadBtn">Upload new image</button>
+</header>
+
+<main>
+
+  <!-- UPLOAD STAGE -->
+  <div id="uploadStage">
+    <div class="dropzone" id="dropzone">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+        <path d="M12 3v13m0-13 5 5m-5-5-5 5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2>Drop a PNG to begin</h2>
+      <p>Line art, photos, or flash designs all work.<br>We'll turn it into clean, adjustable stencil lines.</p>
+      <span class="browse-btn">Choose file</span>
+      <div class="filetypes">PNG &nbsp;·&nbsp; JPG &nbsp;·&nbsp; WEBP — processed locally, never uploaded</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <!-- CONTROLS -->
+  <aside id="controls">
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Crop</div>
+      <button class="action-btn" id="cropOpenBtn">Crop image</button>
+      <button class="action-btn ghost" id="cropResetBtn" style="margin-bottom:0;" disabled>Reset crop</button>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Stencil mode</div>
+      <div class="mode-toggle">
+        <button id="modeEdges" class="active">Line art</button>
+        <button id="modeThreshold">Bold fill</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Tone</div>
+      <div class="slider-row">
+        <div class="slider-label"><span id="thresholdLabel">Edge sensitivity</span><span class="val" id="thresholdVal">70</span></div>
+        <input type="range" id="threshold" min="0" max="255" value="70">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Contrast</span><span class="val" id="contrastVal">1.3&times;</span></div>
+        <input type="range" id="contrast" min="5" max="30" value="13">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Smoothing</span><span class="val" id="blurVal">1px</span></div>
+        <input type="range" id="blur" min="0" max="6" value="1">
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Lines</div>
+      <div class="slider-row">
+        <div class="slider-label"><span>Line weight</span><span class="val" id="weightVal">0</span></div>
+        <input type="range" id="weight" min="-3" max="3" value="0">
+      </div>
+      <div class="toggle-row" style="margin-top:14px;">
+        <span>Invert stencil</span>
+        <label class="switch"><input type="checkbox" id="invert"><span class="slider-switch"></span></label>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Ink color</div>
+      <div class="swatch-row">
+        <div class="swatch active" id="inkPurple"><span class="dot" style="background:#6e2fb0"></span>Purple</div>
+        <div class="swatch" id="inkBlack"><span class="dot" style="background:#0d0d10"></span>Black</div>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-group-label">Print size</div>
+      <div class="mode-toggle" style="margin-bottom:8px;">
+        <button id="dimWidth" class="active" type="button">Width</button>
+        <button id="dimHeight" type="button">Height</button>
+      </div>
+      <div class="mode-toggle" style="margin-bottom:10px;">
+        <button id="unitIn" class="active" type="button">in</button>
+        <button id="unitCm" type="button">cm</button>
+      </div>
+      <div class="unit-row">
+        <input type="number" class="num-input" id="printSize" value="5" min="0.5" max="30" step="0.1">
+        <span id="printSizeUnitLabel">in wide</span>
+      </div>
+      <div style="font-size:10px;color:var(--text-faint);margin-top:8px;line-height:1.5;">
+        The other dimension is set automatically to keep the image's proportions.
+      </div>
+    </div>
+
+    <div class="ctrl-group" style="margin-bottom:0;">
+      <button class="action-btn primary" id="printBtn">Print stencil</button>
+      <button class="action-btn" id="downloadBtn">Download PNG</button>
+      <button class="action-btn ghost" id="resetBtn">Reset adjustments</button>
+      <div style="font-size:10px;line-height:1.6;color:var(--text-faint);margin-top:10px;">
+        In the print dialog, set <b style="color:var(--text-mute)">Scale &rarr; 100% / Actual size</b> and turn off <b style="color:var(--text-mute)">Fit to page</b> — otherwise the browser will resize the stencil to fit the paper and the size guide below the image won't match reality.
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- PREVIEW -->
+  <div id="previewStage">
+    <div class="sheet-wrap" id="sheetWrap">
+      <div class="reg-mark tl"></div>
+      <div class="reg-mark br"></div>
+      <div class="peel-corner"></div>
+      <div id="previewCanvasWrap"><canvas id="outCanvas"></canvas></div>
+    </div>
+    <div class="ruler" id="rulerWrap"></div>
+    <div class="ruler-label">measure this bar before use — confirms your printer scaled 1:1</div>
+    <div class="below-sheet">
+    </div>
+    <div class="status-line" id="statusLine"></div>
+  </div>
+
+</main>
+
+<canvas id="origCanvas" style="display:none;"></canvas>
+<canvas id="srcCanvas" style="display:none;"></canvas>
+<canvas id="workCanvas" style="display:none;"></canvas>
+
+<div class="crop-overlay" id="cropOverlay">
+  <div class="crop-panel">
+    <div class="crop-panel-title">Crop image</div>
+    <div class="crop-panel-hint">Drag the handles to resize, drag inside the box to move it. Scroll the wheel or use +/− to zoom.</div>
+    <div class="crop-zoom-row">
+      <button class="zoom-btn" id="cropZoomOut" type="button">&minus;</button>
+      <input type="range" id="cropZoomSlider" min="100" max="400" value="100" step="5">
+      <button class="zoom-btn" id="cropZoomIn" type="button">+</button>
+      <span class="zoom-val" id="cropZoomVal">100%</span>
+    </div>
+    <div class="crop-stage" id="cropStage">
+      <div id="cropStageInner" style="position:relative;">
+        <img id="cropImg" draggable="false" alt="">
+        <div class="crop-selbox" id="cropSelBox">
+          <div class="crop-handle nw"></div>
+          <div class="crop-handle ne"></div>
+          <div class="crop-handle sw"></div>
+          <div class="crop-handle se"></div>
+          <div class="crop-handle n"></div>
+          <div class="crop-handle s"></div>
+          <div class="crop-handle e"></div>
+          <div class="crop-handle w"></div>
+        </div>
+      </div>
+    </div>
+    <div class="crop-actions">
+      <button class="action-btn" id="cropCancelBtn">Cancel</button>
+      <button class="action-btn primary" id="cropApplyBtn">Apply crop</button>
+    </div>
+  </div>
+</div>
+
+<div id="printSheet">
+  <img id="printImg" src="">
+  <div id="printRuler"></div>
+</div>
+
+<script>
+(function(){
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const uploadStage = document.getElementById('uploadStage');
+  const controls = document.getElementById('controls');
+  const previewStage = document.getElementById('previewStage');
+  const newUploadBtn = document.getElementById('newUploadBtn');
+  const origCanvas = document.getElementById('origCanvas');
+  const srcCanvas = document.getElementById('srcCanvas');
+  const workCanvas = document.getElementById('workCanvas');
+  const outCanvas = document.getElementById('outCanvas');
+  const statusLine = document.getElementById('statusLine');
+  const rulerWrap = document.getElementById('rulerWrap');
+
+  const cropOverlay = document.getElementById('cropOverlay');
+  const cropImg = document.getElementById('cropImg');
+  const cropStage = document.getElementById('cropStage');
+  const cropStageInner = document.getElementById('cropStageInner');
+  const cropSelBox = document.getElementById('cropSelBox');
+  const cropOpenBtn = document.getElementById('cropOpenBtn');
+  const cropResetBtn = document.getElementById('cropResetBtn');
+  const cropCancelBtn = document.getElementById('cropCancelBtn');
+  const cropApplyBtn = document.getElementById('cropApplyBtn');
+  const cropZoomSlider = document.getElementById('cropZoomSlider');
+  const cropZoomIn = document.getElementById('cropZoomIn');
+  const cropZoomOut = document.getElementById('cropZoomOut');
+  const cropZoomVal = document.getElementById('cropZoomVal');
+
+  let srcW = 0, srcH = 0;
+  let origW = 0, origH = 0; // full uploaded image, capped to MAX — the crop reference
+  let cropRect = null; // {x,y,w,h} in origCanvas pixel coords
+  let grayBase = null; // Float32Array luminance of the current (possibly cropped) working image
+  let debounceTimer = null;
+  // baseScale = the "fit to viewport" scale at 100% zoom; scale = baseScale * zoom is what's
+  // actually applied to the displayed image and selection box.
+  const cropUI = { baseScale: 1, zoom: 1, scale: 1, dispW: 0, dispH: 0 };
+  const CROP_ZOOM_MIN = 1, CROP_ZOOM_MAX = 4;
+
+  const state = {
+    mode: 'edges',
+    threshold: 70,
+    contrast: 1.3,
+    blur: 1,
+    weight: 0,
+    invert: false,
+    ink: 'purple',
+    printDimension: 'width', // 'width' or 'height' — which one the person is directly setting
+    printUnit: 'in', // 'in' or 'cm'
+    printSize: 5 // in state.printUnit units, applies to whichever dimension is selected
+  };
+  const CM_PER_IN = 2.54;
+
+  // Resolves the physical print width, in whatever unit is currently selected, regardless
+  // of whether the person set width or height directly — the other side is always derived
+  // from the image's own aspect ratio so proportions never distort. Aspect ratio is
+  // unitless, so this works the same whether state.printUnit is 'in' or 'cm'.
+  function getPrintWidthValue(){
+    if(state.printDimension === 'width') return state.printSize;
+    const aspect = (srcW && srcH) ? (srcW/srcH) : 1;
+    return state.printSize * aspect;
+  }
+
+  // ---------- upload handling ----------
+  dropzone.addEventListener('click', () => fileInput.click());
+  newUploadBtn.addEventListener('click', () => fileInput.click());
+  ['dragenter','dragover'].forEach(evt=>{
+    dropzone.addEventListener(evt, e=>{ e.preventDefault(); dropzone.classList.add('drag'); });
+  });
+  ['dragleave','drop'].forEach(evt=>{
+    dropzone.addEventListener(evt, e=>{ e.preventDefault(); dropzone.classList.remove('drag'); });
+  });
+  dropzone.addEventListener('drop', e=>{
+    const f = e.dataTransfer.files[0];
+    if(f) loadFile(f);
+  });
+  fileInput.addEventListener('change', e=>{
+    const f = e.target.files[0];
+    if(f) loadFile(f);
+  });
+
+  function loadFile(file){
+    if(!file.type.startsWith('image/')){ return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      setupImage(img);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  function setupImage(img){
+    const MAX = 1500;
+    let w = img.naturalWidth, h = img.naturalHeight;
+    if(Math.max(w,h) > MAX){
+      const scale = MAX / Math.max(w,h);
+      w = Math.round(w*scale); h = Math.round(h*scale);
+    }
+    origW = w; origH = h;
+    origCanvas.width = w; origCanvas.height = h;
+    origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+    uploadStage.style.display = 'none';
+    controls.style.display = 'block';
+    previewStage.style.display = 'flex';
+    newUploadBtn.style.display = 'inline-block';
+
+    applyCrop({ x:0, y:0, w:origW, h:origH });
+  }
+
+  // ---------- crop ----------
+  function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+  function applyCrop(rect){
+    rect.x = clamp(Math.round(rect.x), 0, origW-1);
+    rect.y = clamp(Math.round(rect.y), 0, origH-1);
+    rect.w = clamp(Math.round(rect.w), 1, origW-rect.x);
+    rect.h = clamp(Math.round(rect.h), 1, origH-rect.y);
+    cropRect = rect;
+
+    const w = rect.w, h = rect.h;
+    srcW = w; srcH = h;
+    srcCanvas.width = w; srcCanvas.height = h;
+    workCanvas.width = w; workCanvas.height = h;
+    outCanvas.width = w; outCanvas.height = h;
+    const ctx = srcCanvas.getContext('2d');
+    ctx.drawImage(origCanvas, rect.x, rect.y, rect.w, rect.h, 0, 0, w, h);
+    const data = ctx.getImageData(0,0,w,h).data;
+    grayBase = new Float32Array(w*h);
+    for(let i=0, p=0; i<data.length; i+=4, p++){
+      grayBase[p] = 0.299*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+    }
+
+    const isFullFrame = rect.x===0 && rect.y===0 && rect.w===origW && rect.h===origH;
+    cropResetBtn.disabled = isFullFrame;
+
+    scheduleRender(true);
+  }
+
+  function getSelPx(){
+    return {
+      x: parseFloat(cropSelBox.style.left) || 0,
+      y: parseFloat(cropSelBox.style.top) || 0,
+      w: parseFloat(cropSelBox.style.width) || 0,
+      h: parseFloat(cropSelBox.style.height) || 0
+    };
+  }
+  function setSelPx(r){
+    cropSelBox.style.left = r.x + 'px';
+    cropSelBox.style.top = r.y + 'px';
+    cropSelBox.style.width = r.w + 'px';
+    cropSelBox.style.height = r.h + 'px';
+  }
+
+  function attachCropDrag(el, mode){
+    let dragging = false, startX = 0, startY = 0, startRect = null;
+    const MIN = 24;
+    el.addEventListener('pointerdown', e=>{
+      e.preventDefault(); e.stopPropagation();
+      dragging = true;
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      startX = e.clientX; startY = e.clientY;
+      startRect = getSelPx();
+    });
+    el.addEventListener('pointermove', e=>{
+      if(!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      let r = { x:startRect.x, y:startRect.y, w:startRect.w, h:startRect.h };
+      if(mode === 'move'){
+        r.x = clamp(startRect.x+dx, 0, cropUI.dispW-startRect.w);
+        r.y = clamp(startRect.y+dy, 0, cropUI.dispH-startRect.h);
+      } else {
+        if(mode.indexOf('w')!==-1){
+          const newX = clamp(startRect.x+dx, 0, startRect.x+startRect.w-MIN);
+          r.w = startRect.x+startRect.w-newX; r.x = newX;
+        }
+        if(mode.indexOf('e')!==-1){
+          r.w = clamp(startRect.w+dx, MIN, cropUI.dispW-startRect.x);
+        }
+        if(mode.indexOf('n')!==-1){
+          const newY = clamp(startRect.y+dy, 0, startRect.y+startRect.h-MIN);
+          r.h = startRect.y+startRect.h-newY; r.y = newY;
+        }
+        if(mode.indexOf('s')!==-1){
+          r.h = clamp(startRect.h+dy, MIN, cropUI.dispH-startRect.y);
+        }
+      }
+      setSelPx(r);
+    });
+    const end = ()=>{ dragging = false; };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  attachCropDrag(cropSelBox, 'move');
+  attachCropDrag(cropSelBox.querySelector('.nw'), 'nw');
+  attachCropDrag(cropSelBox.querySelector('.ne'), 'ne');
+  attachCropDrag(cropSelBox.querySelector('.sw'), 'sw');
+  attachCropDrag(cropSelBox.querySelector('.se'), 'se');
+  attachCropDrag(cropSelBox.querySelector('.n'), 'n');
+  attachCropDrag(cropSelBox.querySelector('.s'), 's');
+  attachCropDrag(cropSelBox.querySelector('.e'), 'e');
+  attachCropDrag(cropSelBox.querySelector('.w'), 'w');
+
+  function computeBaseScale(){
+    // Fits the image within whatever viewport space is actually available right now —
+    // both width and height — leaving room for the panel's padding, title, hint, zoom
+    // row, and action buttons, so the modal never overflows the screen at any size.
+    const reservedH = 230; // title + hint + zoom row + actions + panel padding, approx
+    const availW = Math.max(160, Math.min(640, window.innerWidth - 80));
+    const availH = Math.max(160, window.innerHeight - reservedH);
+    return Math.min(1, availW/origW, availH/origH);
+  }
+
+  function applyCropDisplay(preserveSelection){
+    let origSel = null;
+    if(preserveSelection){
+      const oldScale = cropUI.scale || cropUI.baseScale || 1;
+      const px = getSelPx();
+      origSel = { x:px.x/oldScale, y:px.y/oldScale, w:px.w/oldScale, h:px.h/oldScale };
+    }
+    cropUI.scale = cropUI.baseScale * cropUI.zoom;
+    cropUI.dispW = Math.round(origW*cropUI.scale);
+    cropUI.dispH = Math.round(origH*cropUI.scale);
+    cropImg.style.width = cropUI.dispW + 'px';
+    cropImg.style.height = cropUI.dispH + 'px';
+    cropStageInner.style.width = cropUI.dispW + 'px';
+    cropStageInner.style.height = cropUI.dispH + 'px';
+    if(preserveSelection){
+      setSelPx({
+        x: clamp(origSel.x*cropUI.scale, 0, cropUI.dispW-1),
+        y: clamp(origSel.y*cropUI.scale, 0, cropUI.dispH-1),
+        w: Math.min(origSel.w*cropUI.scale, cropUI.dispW),
+        h: Math.min(origSel.h*cropUI.scale, cropUI.dispH)
+      });
+    }
+  }
+
+  function setZoom(z, keepScrollCentered){
+    z = clamp(z, CROP_ZOOM_MIN, CROP_ZOOM_MAX);
+    if(z === cropUI.zoom) return;
+    // keep the crop-stage scroll position centered on whatever it was showing before zooming
+    const rect = cropStage.getBoundingClientRect();
+    const midX = cropStage.scrollLeft + rect.width/2;
+    const midY = cropStage.scrollTop + rect.height/2;
+    const fracX = cropStageInner.offsetWidth ? midX/cropStageInner.offsetWidth : 0.5;
+    const fracY = cropStageInner.offsetHeight ? midY/cropStageInner.offsetHeight : 0.5;
+
+    cropUI.zoom = z;
+    applyCropDisplay(true);
+
+    if(keepScrollCentered !== false){
+      cropStage.scrollLeft = fracX*cropStageInner.offsetWidth - rect.width/2;
+      cropStage.scrollTop = fracY*cropStageInner.offsetHeight - rect.height/2;
+    }
+    cropZoomSlider.value = Math.round(z*100);
+    cropZoomVal.textContent = Math.round(z*100) + '%';
+  }
+
+  function openCropOverlay(){
+    cropUI.baseScale = computeBaseScale();
+    cropUI.zoom = 1;
+    applyCropDisplay(false);
+    cropImg.src = origCanvas.toDataURL('image/png');
+    cropZoomSlider.value = 100;
+    cropZoomVal.textContent = '100%';
+
+    setSelPx({
+      x: cropRect.x*cropUI.scale, y: cropRect.y*cropUI.scale,
+      w: cropRect.w*cropUI.scale, h: cropRect.h*cropUI.scale
+    });
+
+    cropOverlay.classList.add('open');
+  }
+  function closeCropOverlay(){
+    cropOverlay.classList.remove('open');
+  }
+
+  let cropResizeTimer = null;
+  window.addEventListener('resize', ()=>{
+    if(!cropOverlay.classList.contains('open')) return;
+    clearTimeout(cropResizeTimer);
+    cropResizeTimer = setTimeout(()=>{
+      cropUI.baseScale = computeBaseScale();
+      applyCropDisplay(true);
+    }, 100);
+  });
+
+  cropZoomSlider.addEventListener('input', e=> setZoom(parseInt(e.target.value,10)/100));
+  cropZoomIn.addEventListener('click', ()=> setZoom(cropUI.zoom + 0.25));
+  cropZoomOut.addEventListener('click', ()=> setZoom(cropUI.zoom - 0.25));
+  cropStage.addEventListener('wheel', e=>{
+    e.preventDefault();
+    setZoom(cropUI.zoom + (e.deltaY < 0 ? 0.15 : -0.15));
+  }, { passive:false });
+
+  cropOpenBtn.addEventListener('click', openCropOverlay);
+  cropCancelBtn.addEventListener('click', closeCropOverlay);
+  cropResetBtn.addEventListener('click', ()=> applyCrop({ x:0, y:0, w:origW, h:origH }));
+  cropApplyBtn.addEventListener('click', ()=>{
+    const px = getSelPx();
+    const scale = cropUI.scale;
+    applyCrop({
+      x: px.x/scale, y: px.y/scale,
+      w: px.w/scale, h: px.h/scale
+    });
+    closeCropOverlay();
+  });
+
+  // ---------- image processing pipeline ----------
+  function boxBlurGray(src, w, h, radius){
+    if(radius <= 0) return src;
+    const tmp = new Float32Array(w*h);
+    const out = new Float32Array(w*h);
+    // horizontal pass
+    for(let y=0; y<h; y++){
+      let acc = 0, count = 0;
+      const rowOff = y*w;
+      for(let x=-radius; x<=radius; x++){
+        const xx = Math.min(w-1, Math.max(0, x));
+        acc += src[rowOff+xx]; count++;
+      }
+      for(let x=0; x<w; x++){
+        tmp[rowOff+x] = acc / count;
+        const addX = Math.min(w-1, x+radius+1);
+        const remX = Math.max(0, x-radius);
+        acc += src[rowOff+addX] - src[rowOff+remX];
+      }
+    }
+    // vertical pass
+    for(let x=0; x<w; x++){
+      let acc = 0, count = 0;
+      for(let y=-radius; y<=radius; y++){
+        const yy = Math.min(h-1, Math.max(0, y));
+        acc += tmp[yy*w+x]; count++;
+      }
+      for(let y=0; y<h; y++){
+        out[y*w+x] = acc / count;
+        const addY = Math.min(h-1, y+radius+1);
+        const remY = Math.max(0, y-radius);
+        acc += tmp[addY*w+x] - tmp[remY*w+x];
+      }
+    }
+    return out;
+  }
+
+  function applyContrast(src, w, h, contrast){
+    const out = new Float32Array(w*h);
+    for(let i=0;i<src.length;i++){
+      out[i] = Math.min(255, Math.max(0, (src[i]-128)*contrast + 128));
+    }
+    return out;
+  }
+
+  function sobelMagnitude(src, w, h){
+    const out = new Float32Array(w*h);
+    let max = 1;
+    const gx = [-1,0,1,-2,0,2,-1,0,1];
+    const gy = [-1,-2,-1,0,0,0,1,2,1];
+    for(let y=1;y<h-1;y++){
+      for(let x=1;x<w-1;x++){
+        let sx=0, sy=0, k=0;
+        for(let ky=-1;ky<=1;ky++){
+          for(let kx=-1;kx<=1;kx++){
+            const val = src[(y+ky)*w+(x+kx)];
+            sx += val*gx[k]; sy += val*gy[k]; k++;
+          }
+        }
+        const mag = Math.sqrt(sx*sx+sy*sy);
+        out[y*w+x] = mag;
+        if(mag>max) max = mag;
+      }
+    }
+    for(let i=0;i<out.length;i++) out[i] = out[i]*255/max;
+    return out;
+  }
+
+  function dilateOnce(mask, w, h, grow){
+    const out = new Uint8Array(w*h);
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;x++){
+        const idx = y*w+x;
+        let cond = grow ? false : true;
+        for(let dy=-1;dy<=1;dy++){
+          for(let dx=-1;dx<=1;dx++){
+            const yy=y+dy, xx=x+dx;
+            let v;
+            if(yy<0||yy>=h||xx<0||xx>=w) v = grow?0:0;
+            else v = mask[yy*w+xx];
+            if(grow){ if(v){ cond = true; } }
+            else { if(!v){ cond = false; } }
+          }
+        }
+        out[idx] = cond ? 1 : 0;
+      }
+    }
+    return out;
+  }
+
+  function applyMorph(mask, w, h, weight){
+    let cur = mask;
+    const iterations = Math.round(Math.abs(weight));
+    for(let i=0;i<iterations;i++){
+      cur = dilateOnce(cur, w, h, weight > 0);
+    }
+    return cur;
+  }
+
+  function render(){
+    if(!grayBase) return;
+    const w = srcW, h = srcH;
+
+    let gray = applyContrast(grayBase, w, h, state.contrast);
+    if(state.blur > 0) gray = boxBlurGray(gray, w, h, state.blur);
+
+    let inkMask;
+    if(state.mode === 'edges'){
+      const mag = sobelMagnitude(gray, w, h);
+      inkMask = new Uint8Array(w*h);
+      for(let i=0;i<mag.length;i++) inkMask[i] = mag[i] > state.threshold ? 1 : 0;
+    } else {
+      inkMask = new Uint8Array(w*h);
+      for(let i=0;i<gray.length;i++) inkMask[i] = gray[i] < state.threshold ? 1 : 0;
+    }
+
+    if(state.invert){
+      for(let i=0;i<inkMask.length;i++) inkMask[i] = inkMask[i] ? 0 : 1;
+    }
+
+    if(state.weight !== 0){
+      inkMask = applyMorph(inkMask, w, h, state.weight);
+    }
+
+    const ctx = outCanvas.getContext('2d');
+    const imgData = ctx.createImageData(w,h);
+    const inkColor = state.ink === 'purple' ? [110,47,176] : [13,13,16];
+    for(let i=0, p=0; i<imgData.data.length; i+=4, p++){
+      if(inkMask[p]){
+        imgData.data[i] = inkColor[0];
+        imgData.data[i+1] = inkColor[1];
+        imgData.data[i+2] = inkColor[2];
+        imgData.data[i+3] = 255;
+      } else {
+        imgData.data[i+3] = 0;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    let inkCount = 0;
+    for(let i=0;i<inkMask.length;i++) inkCount += inkMask[i];
+    const pct = ((inkCount/inkMask.length)*100).toFixed(1);
+    statusLine.innerHTML = `<b>${w}&times;${h}px</b> source &nbsp;·&nbsp; <b>${pct}%</b> ink coverage`;
+
+    drawRuler();
+  }
+
+  function scheduleRender(immediate){
+    clearTimeout(debounceTimer);
+    if(immediate){ render(); return; }
+    debounceTimer = setTimeout(render, 60);
+  }
+
+  // ---------- ruler ----------
+  // Ticks are positioned as absolute percentages of the ruler track's own width, and the
+  // track's pixel width is pinned to match the displayed canvas exactly (not left to flex
+  // auto-sizing), so on-screen tick spacing always corresponds 1:1 to the image below it.
+  function drawRuler(){
+    const widthVal = getPrintWidthValue();
+    const unit = state.printUnit;
+    const unitLabel = unit === 'in' ? '"' : 'cm';
+    const displayWidth = outCanvas.getBoundingClientRect().width || 400;
+    rulerWrap.style.width = displayWidth + 'px';
+    const totalHalfTicks = Math.round(widthVal * 2);
+    let html = '';
+    for(let i=0; i<=totalHalfTicks; i++){
+      const pos = i * 0.5;
+      const isWhole = i % 2 === 0;
+      const leftPct = (pos/widthVal*100);
+      const tickH = isWhole ? 14 : 8;
+      html += `<div style="position:absolute;left:${leftPct}%;top:2px;width:1px;height:${tickH}px;background:#6e2fb0;opacity:${isWhole?0.8:0.4};"></div>`;
+      if(isWhole){
+        html += `<div style="position:absolute;left:${leftPct}%;top:16px;transform:translateX(3px);font-size:9px;font-family:'IBM Plex Mono',monospace;color:#6e2fb0;opacity:0.6;white-space:nowrap;">${pos}${unitLabel}</div>`;
+      }
+    }
+    rulerWrap.innerHTML = `<div style="position:relative;width:100%;height:26px;">${html}</div>`;
+  }
+  window.addEventListener('resize', ()=>drawRuler());
+
+  // ---------- controls wiring ----------
+  document.getElementById('modeEdges').addEventListener('click', ()=>setMode('edges'));
+  document.getElementById('modeThreshold').addEventListener('click', ()=>setMode('threshold'));
+  function setMode(m){
+    state.mode = m;
+    document.getElementById('modeEdges').classList.toggle('active', m==='edges');
+    document.getElementById('modeThreshold').classList.toggle('active', m==='threshold');
+    document.getElementById('thresholdLabel').textContent = m==='edges' ? 'Edge sensitivity' : 'Fill cutoff';
+    scheduleRender(true);
+  }
+
+  const thresholdEl = document.getElementById('threshold');
+  thresholdEl.addEventListener('input', e=>{
+    state.threshold = +e.target.value;
+    document.getElementById('thresholdVal').textContent = state.threshold;
+    scheduleRender();
+  });
+
+  const contrastEl = document.getElementById('contrast');
+  contrastEl.addEventListener('input', e=>{
+    state.contrast = (+e.target.value)/10;
+    document.getElementById('contrastVal').textContent = state.contrast.toFixed(1)+'\u00d7';
+    scheduleRender();
+  });
+
+  const blurEl = document.getElementById('blur');
+  blurEl.addEventListener('input', e=>{
+    state.blur = +e.target.value;
+    document.getElementById('blurVal').textContent = state.blur+'px';
+    scheduleRender();
+  });
+
+  const weightEl = document.getElementById('weight');
+  weightEl.addEventListener('input', e=>{
+    state.weight = +e.target.value;
+    document.getElementById('weightVal').textContent = (state.weight>0?'+':'')+state.weight;
+    scheduleRender();
+  });
+
+  document.getElementById('invert').addEventListener('change', e=>{
+    state.invert = e.target.checked;
+    scheduleRender(true);
+  });
+
+  document.getElementById('inkPurple').addEventListener('click', ()=>setInk('purple'));
+  document.getElementById('inkBlack').addEventListener('click', ()=>setInk('black'));
+  function setInk(c){
+    state.ink = c;
+    document.getElementById('inkPurple').classList.toggle('active', c==='purple');
+    document.getElementById('inkBlack').classList.toggle('active', c==='black');
+    scheduleRender(true);
+  }
+
+  const dimWidthBtn = document.getElementById('dimWidth');
+  const dimHeightBtn = document.getElementById('dimHeight');
+  const unitInBtn = document.getElementById('unitIn');
+  const unitCmBtn = document.getElementById('unitCm');
+  const printSizeInput = document.getElementById('printSize');
+  const printSizeUnitLabel = document.getElementById('printSizeUnitLabel');
+
+  function updatePrintSizeLabel(){
+    const unitWord = state.printUnit === 'in' ? 'in' : 'cm';
+    printSizeUnitLabel.textContent = unitWord + (state.printDimension === 'width' ? ' wide' : ' tall');
+  }
+
+  function setPrintDimension(d){
+    if(state.printDimension === d) return;
+    // convert the current numeric value so the physical size stays the same when switching
+    const currentWidthVal = getPrintWidthValue();
+    const aspect = (srcW && srcH) ? (srcW/srcH) : 1;
+    state.printDimension = d;
+    state.printSize = d === 'width' ? currentWidthVal : (currentWidthVal/aspect);
+    printSizeInput.value = Math.round(state.printSize*10)/10;
+    dimWidthBtn.classList.toggle('active', d==='width');
+    dimHeightBtn.classList.toggle('active', d==='height');
+    updatePrintSizeLabel();
+    drawRuler();
+  }
+  dimWidthBtn.addEventListener('click', ()=> setPrintDimension('width'));
+  dimHeightBtn.addEventListener('click', ()=> setPrintDimension('height'));
+
+  function setPrintUnit(u){
+    if(state.printUnit === u) return;
+    // rescale the numeric value so the physical size stays the same when switching units
+    const factor = u === 'cm' ? CM_PER_IN : (1/CM_PER_IN);
+    state.printUnit = u;
+    state.printSize = state.printSize * factor;
+    printSizeInput.min = u === 'in' ? '0.5' : '1';
+    printSizeInput.max = u === 'in' ? '30' : '76';
+    printSizeInput.value = Math.round(state.printSize*10)/10;
+    unitInBtn.classList.toggle('active', u==='in');
+    unitCmBtn.classList.toggle('active', u==='cm');
+    updatePrintSizeLabel();
+    drawRuler();
+  }
+  unitInBtn.addEventListener('click', ()=> setPrintUnit('in'));
+  unitCmBtn.addEventListener('click', ()=> setPrintUnit('cm'));
+
+  printSizeInput.addEventListener('input', e=>{
+    let v = parseFloat(e.target.value);
+    if(isNaN(v) || v<=0) return;
+    state.printSize = v;
+    drawRuler();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    state.threshold = state.mode==='edges' ? 70 : 128;
+    state.contrast = 1.3;
+    state.blur = 1;
+    state.weight = 0;
+    state.invert = false;
+    thresholdEl.value = state.threshold; document.getElementById('thresholdVal').textContent = state.threshold;
+    contrastEl.value = 13; document.getElementById('contrastVal').textContent = '1.3\u00d7';
+    blurEl.value = 1; document.getElementById('blurVal').textContent = '1px';
+    weightEl.value = 0; document.getElementById('weightVal').textContent = '0';
+    document.getElementById('invert').checked = false;
+    scheduleRender(true);
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', ()=>{
+    // composite onto white background for a usable download
+    const w = outCanvas.width, h = outCanvas.height;
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d');
+    tctx.fillStyle = '#ffffff';
+    tctx.fillRect(0,0,w,h);
+    tctx.drawImage(outCanvas, 0, 0);
+    const link = document.createElement('a');
+    link.download = 'stencil.png';
+    link.href = tmp.toDataURL('image/png');
+    link.click();
+  });
+
+  function buildRulerTicks(widthVal, cssUnit){
+    // Builds tick marks with positions expressed directly in physical units (in or cm) —
+    // never via a scaled viewBox, which is what caused the printed ruler to mismatch
+    // real-world measurements.
+    const unitLabel = cssUnit === 'in' ? '"' : 'cm';
+    const totalHalfTicks = Math.round(widthVal * 2);
+    let html = '';
+    for(let i=0; i<=totalHalfTicks; i++){
+      const pos = i * 0.5;
+      const isWhole = i % 2 === 0;
+      const left = pos + cssUnit;
+      const tickH = isWhole ? 14 : 8;
+      html += `<div style="position:absolute;left:${left};top:0;width:1px;height:${tickH}px;background:currentColor;opacity:${isWhole?0.9:0.5};"></div>`;
+      if(isWhole){
+        html += `<div style="position:absolute;left:${left};top:16px;transform:translateX(2px);font-size:9px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;">${pos}${unitLabel}</div>`;
+      }
+    }
+    return `<div style="position:relative;height:26px;width:${widthVal}${cssUnit};color:#000;">${html}</div>`;
+  }
+
+  document.getElementById('printBtn').addEventListener('click', ()=>{
+    const w = outCanvas.width, h = outCanvas.height;
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d');
+    tctx.fillStyle = '#ffffff';
+    tctx.fillRect(0,0,w,h);
+    tctx.drawImage(outCanvas, 0, 0);
+    const printImg = document.getElementById('printImg');
+    printImg.src = tmp.toDataURL('image/png');
+    if(state.printDimension === 'width'){
+      printImg.style.width = state.printSize + state.printUnit;
+      printImg.style.height = 'auto';
+    } else {
+      printImg.style.height = state.printSize + state.printUnit;
+      printImg.style.width = 'auto';
+    }
+    printImg.style.display = 'block';
+
+    document.getElementById('printRuler').innerHTML = buildRulerTicks(getPrintWidthValue(), state.printUnit);
+
+    setTimeout(()=>window.print(), 80);
+  });
+
+})();
+</script>
+</body>
+</html>
